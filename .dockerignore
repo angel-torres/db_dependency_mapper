@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite3
+.git/
+.github/
+.venv/
+venv/
+README.md
+LICENSE

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Database Impact & Dependency Mapper</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dagre/0.8.5/dagre.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/cytoscape-dagre@2.5.0/cytoscape-dagre.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; display: flex; height: 100vh; background: #0f172a; color: #e2e8f0; }
+    #sidebar {
+      width: 340px; padding: 20px; background: #1e293b; border-right: 1px solid #334155;
+      display: flex; flex-direction: column; gap: 16px; overflow-y: auto;
+    }
+    h1 { font-size: 1.1rem; margin: 0; color: #f8fafc; letter-spacing: 0.5px; }
+    .control-group { display: flex; flex-direction: column; gap: 8px; }
+    input {
+      padding: 8px 10px; border-radius: 6px; border: 1px solid #475569;
+      background: #0f172a; color: #f8fafc; font-size: 0.9rem;
+    }
+    button {
+      padding: 9px 12px; border-radius: 6px; border: none; background: #3b82f6;
+      color: white; font-weight: 600; cursor: pointer;
+    }
+    button:hover { background: #2563eb; }
+    .card {
+      background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px;
+    }
+    .card h3 { margin: 0 0 8px 0; font-size: 0.85rem; text-transform: uppercase; color: #94a3b8; }
+    ul { margin: 0; padding-left: 18px; font-size: 0.85rem; line-height: 1.5; }
+    .badge {
+      display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: bold;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.75rem; }
+    .legend span { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    #cy { flex: 1; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="sidebar">
+    <h1>DB Impact & Dependency Mapper</h1>
+
+    <div class="control-group">
+      <input id="dirInput" type="text" value="./sample_sql" placeholder="Path to SQL directory" />
+      <button onclick="scanDirectory()">Scan SQL Scripts</button>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot" style="background:#38bdf8"></i>Table</span>
+      <span><i class="dot" style="background:#a78bfa"></i>View</span>
+      <span><i class="dot" style="background:#10b981"></i>Report</span>
+      <span><i class="dot" style="background:#64748b"></i>Unused Clutter</span>
+      <span><i class="dot" style="background:#ef4444"></i>Impacted / Broken</span>
+    </div>
+
+    <div class="card" id="impactPanel">
+      <h3>Impact Analysis</h3>
+      <p style="font-size: 0.85rem; color: #94a3b8; margin: 0;">
+        Click any node in the graph to simulate editing or dropping it.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>Unused Clutter (Safe to Delete)</h3>
+      <ul id="clutterList"><li>None detected yet.</li></ul>
+    </div>
+  </div>
+
+  <div id="cy"></div>
+
+  <script>
+    let cy;
+
+    async function scanDirectory() {
+      const dir = document.getElementById("dirInput").value;
+      const res = await fetch("/api/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ directory: dir })
+      });
+      if (!res.ok) {
+        alert("Scan failed. Verify the directory path.");
+        return;
+      }
+      await loadGraph();
+    }
+
+    async function loadGraph() {
+      const res = await fetch("/api/graph");
+      const data = await res.json();
+
+      // Update clutter list
+      const clutterList = document.getElementById("clutterList");
+      clutterList.innerHTML = data.clutter_items.length
+        ? data.clutter_items.map(item => `<li><code>${item}</code></li>`).join("")
+        : "<li>No unused objects found.</li>";
+
+      const elements = [
+        ...data.nodes.map(n => ({
+          data: {
+            id: n.id,
+            label: `${n.id}\n[${n.type}]`,
+            type: n.type,
+            is_clutter: n.is_clutter
+          }
+        })),
+        ...data.edges.map(e => ({
+          data: { source: e.source, target: e.target }
+        }))
+      ];
+
+      cy = cytoscape({
+        container: document.getElementById("cy"),
+        elements: elements,
+        layout: { name: "dagre", rankDir: "LR", nodeSep: 50, rankSep: 120 },
+        style: [
+          {
+            selector: "node",
+            style: {
+              "label": "data(label)",
+              "text-wrap": "wrap",
+              "text-valign": "center",
+              "text-halign": "center",
+              "color": "#f8fafc",
+              "font-size": "11px",
+              "width": "150px",
+              "height": "46px",
+              "shape": "round-rectangle",
+              "background-color": "#38bdf8",
+              "border-width": 2,
+              "border-color": "#0f172a"
+            }
+          },
+          { selector: 'node[type="VIEW"]', style: { "background-color": "#7c3aed" } },
+          { selector: 'node[type="REPORT"]', style: { "background-color": "#059669" } },
+          { selector: 'node[?is_clutter]', style: { "background-color": "#475569", "border-style": "dashed", "border-color": "#94a3b8" } },
+          {
+            selector: "edge",
+            style: {
+              "width": 2,
+              "line-color": "#475569",
+              "target-arrow-color": "#475569",
+              "target-arrow-shape": "triangle",
+              "curve-style": "bezier"
+            }
+          },
+          { selector: ".selected-target", style: { "border-width": 4, "border-color": "#facc15" } },
+          { selector: ".downstream-impact", style: { "background-color": "#dc2626", "border-color": "#fca5a5" } },
+          { selector: ".upstream-source", style: { "background-color": "#0284c7", "border-color": "#bae6fd" } },
+          { selector: ".impacted-edge", style: { "line-color": "#ef4444", "target-arrow-color": "#ef4444", "width": 3 } },
+          { selector: ".faded", style: { "opacity": 0.2 } }
+        ]
+      });
+
+      cy.on("tap", "node", async function (evt) {
+        const nodeId = evt.target.id();
+        await inspectImpact(nodeId);
+      });
+
+      cy.on("tap", function (evt) {
+        if (evt.target === cy) {
+          clearSelection();
+        }
+      });
+    }
+
+    function clearSelection() {
+      if (!cy) return;
+      cy.elements().removeClass("selected-target downstream-impact upstream-source impacted-edge faded");
+      document.getElementById("impactPanel").innerHTML = `
+        <h3>Impact Analysis</h3>
+        <p style="font-size: 0.85rem; color: #94a3b8; margin: 0;">
+          Click any node in the graph to simulate editing or dropping it.
+        </p>
+      `;
+    }
+
+    async function inspectImpact(nodeId) {
+      const res = await fetch(`/api/impact/${encodeURIComponent(nodeId)}`);
+      const impact = await res.json();
+
+      // Reset classes
+      cy.elements().removeClass("selected-target downstream-impact upstream-source impacted-edge faded");
+      cy.elements().addClass("faded");
+
+      const targetNode = cy.getElementById(nodeId);
+      targetNode.removeClass("faded").addClass("selected-target");
+
+      impact.downstream_impacted.forEach(id => {
+        cy.getElementById(id).removeClass("faded").addClass("downstream-impact");
+      });
+
+      impact.upstream_dependencies.forEach(id => {
+        cy.getElementById(id).removeClass("faded").addClass("upstream-source");
+      });
+
+      // Highlight paths downstream
+      targetNode.successors().removeClass("faded").addClass("impacted-edge");
+      targetNode.predecessors().removeClass("faded");
+
+      const panel = document.getElementById("impactPanel");
+      panel.innerHTML = `
+        <h3>Blast Radius: <code>${impact.target}</code></h3>
+        <p style="font-size:0.85rem; margin: 6px 0;">
+          <strong>Total Downstream Objects:</strong> ${impact.total_blast_radius}
+        </p>
+        <p style="font-size:0.85rem; margin: 6px 0; color:#fca5a5;">
+          <strong>Reports Broken (${impact.broken_reports.length}):</strong>
+        </p>
+        <ul>
+          ${impact.broken_reports.length ? impact.broken_reports.map(r => `<li><code>${r}</code></li>`).join("") : "<li>None</li>"}
+        </ul>
+        <p style="font-size:0.85rem; margin: 10px 0 4px 0; color:#fdba74;">
+          <strong>All Downstream Dependents:</strong>
+        </p>
+        <ul>
+          ${impact.downstream_impacted.length ? impact.downstream_impacted.map(d => `<li><code>${d}</code></li>`).join("") : "<li>None</li>"}
+        </ul>
+      `;
+    }
+
+    // Auto-scan on initial load
+    scanDirectory();
+  </script>
+</body>
+</html>

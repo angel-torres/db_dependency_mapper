@@ -1,0 +1,44 @@
+services:
+  db-dependency-mapper:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: db-dependency-mapper:latest
+    container_name: db-dependency-mapper
+    user: "10001:10001"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+    ports:
+      - "8777:8777"
+    environment:
+      - DB_PATH=/data/lineage_metadata.db
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - db_mapper_data:/data
+      - ./sample_sql:/sql_scripts/sample:ro
+      # Mount additional local SQL script folders as read-only:
+      # - /path/to/your/sql_scripts:/sql_scripts/prod:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8777/api/graph')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  db_mapper_data:
+    driver: local

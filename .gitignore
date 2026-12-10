@@ -1,0 +1,35 @@
+# Local SQLite database & WAL/journal files
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment variables & local overrides
+.env
+.env.*
+!.env.example
+
+# Docker / local volume data
+data/
+*.log
+
+# VS Code & OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
