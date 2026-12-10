@@ -17,38 +17,71 @@ A lightweight static-analysis and lineage-mapping tool that scans folders of leg
 
 ## Installation
 
-Clone the repository first:
+### Docker CLI
+
+Pull the published image (no repository clone required):
+
+```bash
+docker pull ghcr.io/angel-torres/db_dependency_mapper:latest
+```
+
+Alternatively, clone the repository and build the image locally with the same tag:
 
 ```bash
 git clone https://github.com/angel-torres/db_dependency_mapper.git
 cd db_dependency_mapper
+docker build -t ghcr.io/angel-torres/db_dependency_mapper:latest .
 ```
 
-### Docker CLI
-
-Build the image and start the container with a named volume for persistent SQLite data:
+Start the container with a named volume for persistent SQLite data:
 
 ```bash
-docker build -t db-dependency-mapper .
 docker run -d \
   --name db-dependency-mapper \
   --restart unless-stopped \
   -p 8777:8777 \
   -v db_mapper_data:/data \
-  db-dependency-mapper:latest
+  ghcr.io/angel-torres/db_dependency_mapper:latest
 ```
 
 ### Docker Compose
 
-Build and start the service defined in `docker-compose.yml`:
+To build from source, clone the repository and start the service defined in `docker-compose.yml`:
 
 ```bash
+git clone https://github.com/angel-torres/db_dependency_mapper.git
+cd db_dependency_mapper
 docker compose up --build -d
 ```
 
-Compose also persists SQLite data in the `db_mapper_data` volume. Stop the service with `docker compose down` (the volume and its data are retained).
+Alternatively, to use the published image without cloning, save the following as `compose.ghcr.yaml`:
+
+```yaml
+services:
+  db-dependency-mapper:
+    image: ghcr.io/angel-torres/db_dependency_mapper:latest
+    restart: unless-stopped
+    ports:
+      - "8777:8777"
+    volumes:
+      - db_mapper_data:/data
+
+volumes:
+  db_mapper_data:
+```
+
+Then pull and start it:
+
+```bash
+docker compose -f compose.ghcr.yaml pull
+docker compose -f compose.ghcr.yaml up -d
+```
+
+Both Compose options persist SQLite data in a named volume. Stop the service with `docker compose down`, adding `-f compose.ghcr.yaml` before `down` if using the published image; the volume and its data are retained.
 
 ### Run locally
+
+Clone the repository if you have not already, then run:
 
 ```bash
 pip install -r requirements.txt
