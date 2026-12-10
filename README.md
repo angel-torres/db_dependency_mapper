@@ -54,7 +54,7 @@ cd db_dependency_mapper
 docker compose up --build -d
 ```
 
-Alternatively, to use the published image without cloning, save the following as `compose.ghcr.yaml`:
+Alternatively, to use the published image without cloning, save the following as `compose.db_dependency_mapper.yaml`:
 
 ```yaml
 services:
@@ -73,8 +73,8 @@ volumes:
 Then pull and start it:
 
 ```bash
-docker compose -f compose.ghcr.yaml pull
-docker compose -f compose.ghcr.yaml up -d
+docker compose -f compose.db_dependency_mapper.yaml pull
+docker compose -f compose.db_dependency_mapper.yaml up -d
 ```
 
 Both Compose options persist SQLite data in a named volume. Stop the service with `docker compose down`, adding `-f compose.ghcr.yaml` before `down` if using the published image; the volume and its data are retained.
