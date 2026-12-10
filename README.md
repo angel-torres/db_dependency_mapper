@@ -41,6 +41,7 @@ docker run -d \
   --restart unless-stopped \
   -p 8777:8777 \
   -v db_mapper_data:/data \
+  -v /path/to/your/sql_scripts:/sql_scripts:ro \
   ghcr.io/angel-torres/db_dependency_mapper:latest
 ```
 
@@ -65,6 +66,8 @@ services:
       - "8777:8777"
     volumes:
       - db_mapper_data:/data
+      # Optional: mount a local folder of SQL scripts to scan inside the container
+      # - /path/to/your/sql_scripts:/sql_scripts:ro
 
 volumes:
   db_mapper_data:
@@ -77,7 +80,7 @@ docker compose -f compose.db_dependency_mapper.yaml pull
 docker compose -f compose.db_dependency_mapper.yaml up -d
 ```
 
-Both Compose options persist SQLite data in a named volume. Stop the service with `docker compose down`, adding `-f compose.ghcr.yaml` before `down` if using the published image; the volume and its data are retained.
+Both Compose options persist SQLite data in a named volume. Stop the service with `docker compose down`, adding `-f compose.db_dependency_mapper.yaml` before `down` if using the published image; the volume and its data are retained.
 
 ### Run locally
 
