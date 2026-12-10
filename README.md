@@ -91,4 +91,26 @@ pip install -r requirements.txt
 python main.py
 ```
 
+## Usage
+
+1. **Export or Download Your DDL Scripts:**
+   - Export your database definitions (tables, views, stored procedures, and functions) as `.sql` files into a local directory (for example, `./my_sql_repo` or `/path/to/your/sql_scripts`).
+   - If running via Docker or Docker Compose, ensure that directory is mounted read-only into the container (e.g., `-v /path/to/your/sql_scripts:/sql_scripts:ro`).
+
+2. **Open the Interface:**
+   - Navigate to [http://localhost:8777](http://localhost:8777). On initial load, the app automatically scans `./sample_sql` and renders a sample dependency graph.
+
+3. **Scan Your SQL Directory:**
+   - Enter the folder path in the top-left input box and click **Scan SQL Scripts**.
+   - *Local Python:* Use your local folder path (e.g., `./my_sql_repo` or `C:\sql_scripts`).
+   - *Docker / Compose:* Use the container mount path (e.g., `/sql_scripts`).
+
+4. **Simulate Schema Changes (Blast Radius):**
+   - Click any node in the graph to highlight its upstream feeders (blue) and every downstream view, procedure, and broken report (red).
+   - Inspect the **Impact Analysis** panel in the sidebar for a full list of affected objects.
+   - Click anywhere on the empty background canvas to clear focus and reset the view.
+
+5. **Review Unused Clutter:**
+   - Check the **Unused Clutter (Safe to Delete)** card in the sidebar—or look for dashed grey nodes in the graph—to identify tables and views with zero downstream consumers.
+
 Open [http://localhost:8777](http://localhost:8777) in a browser.
