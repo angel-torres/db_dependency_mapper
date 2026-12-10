@@ -1,0 +1,13 @@
+services:
+  db-dependency-mapper:
+    image: ghcr.io/angel-torres/db_dependency_mapper:latest
+    restart: unless-stopped
+    ports:
+      - "8777:8777"
+    volumes:
+      - db_mapper_data:/data
+      # Optional: mount a local folder of SQL scripts to scan inside the container
+      # - /path/to/your/sql_scripts:/sql_scripts:ro
+
+volumes:
+  db_mapper_data:
