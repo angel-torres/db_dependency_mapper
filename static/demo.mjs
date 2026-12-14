@@ -8,7 +8,6 @@ const sampleFiles = [
   "05_tsql_etl_proc.sql",
 ];
 const status = document.getElementById("status");
-const input = document.getElementById("sqlFiles");
 let cy;
 let requestId = 0;
 
@@ -116,7 +115,6 @@ async function loadFiles(loader, label) {
 }
 
 function loadSamples() {
-  input.value = "";
   loadFiles(() => Promise.all(sampleFiles.map(async name => {
     const response = await fetch(`sample_sql/${name}`);
     if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
@@ -124,10 +122,4 @@ function loadSamples() {
   })), "sample SQL");
 }
 
-input.addEventListener("change", () => {
-  const files = [...input.files];
-  if (!files.length) return;
-  loadFiles(() => Promise.all(files.map(async file => ({ name: file.name, text: await file.text() }))), "selected SQL files");
-});
-document.getElementById("loadSamples").addEventListener("click", loadSamples);
 loadSamples();
