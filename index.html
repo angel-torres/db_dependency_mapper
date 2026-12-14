@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Database Impact &amp; Dependency Mapper Demo</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dagre/0.8.5/dagre.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/cytoscape-dagre@2.5.0/cytoscape-dagre.min.js"></script>
+  <link rel="stylesheet" href="static/demo.css">
+  <script type="module" src="static/demo.mjs"></script>
+</head>
+<body>
+  <aside id="sidebar">
+    <h1>DB Impact &amp; Dependency Mapper</h1>
+    <p>Browser demo. SQL files are analyzed locally and are not uploaded.</p>
+    <div class="control-group">
+      <label for="sqlFiles">Choose SQL files</label>
+      <input id="sqlFiles" type="file" accept=".sql" multiple>
+      <button id="loadSamples" type="button">Load sample SQL</button>
+      <p id="status" role="status" aria-live="polite">Loading sample SQL...</p>
+    </div>
+    <div class="legend">
+      <span><i class="dot table"></i>Table</span>
+      <span><i class="dot view"></i>View</span>
+      <span><i class="dot report"></i>Report</span>
+      <span><i class="dot clutter"></i>Unused Clutter</span>
+      <span><i class="dot impact"></i>Impacted / Broken</span>
+    </div>
+    <section class="card" id="impactPanel">
+      <h2>Impact Analysis</h2>
+      <p>Click any node in the graph to simulate editing or dropping it.</p>
+    </section>
+    <section class="card">
+      <h2>Unused Clutter</h2>
+      <ul id="clutterList"><li>None detected yet.</li></ul>
+    </section>
+  </aside>
+  <main id="cy" aria-label="SQL dependency graph"></main>
+</body>
+</html>

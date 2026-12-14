@@ -1,5 +1,11 @@
 # Database Impact & Dependency Mapper
 
+A browser-only demo is available on this branch. Configure **Settings > Pages > Build and deployment** to deploy from the `demo` branch and `/ (root)`. The demo loads the bundled `sample_sql` files and can analyze selected `.sql` files locally in the browser; it does not upload them or save results between visits. An internet connection is required to load the graph libraries. The parser is heuristic and may not recognize every SQL dialect or construct, so review the results before acting on them.
+
+To preview the demo locally, run `python -m http.server 8000` from the repository root and visit `http://localhost:8000/`. Opening the HTML file directly may not work because browsers restrict local file requests.
+
+The original backend application remains available as described below.
+
 A lightweight static-analysis and lineage-mapping tool that scans folders of legacy SQL scripts, builds a directed dependency graph, flags dead/unused objects, and visually maps the downstream blast radius of schema changes before deployment.
 
 ## Features
